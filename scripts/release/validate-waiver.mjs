@@ -60,18 +60,7 @@ function validateEvidence(value) {
 	}
 }
 
-function validateWaiver(record, expectedSha, expectedOwner, expectedScope, now = Date.now()) {
-	if (typeof record !== "object" || record === null || Array.isArray(record)) {
-		invalid("record must be an object");
-	}
-	const keys = Object.keys(record).sort();
-	if (
-		keys.length !== REQUIRED_KEYS.length ||
-		keys.some((key, index) => key !== REQUIRED_KEYS[index])
-	) {
-		invalid("record fields do not match schema");
-	}
-	if (record.schemaVersion !== SCHEMA_VERSION) invalid("unknown schema version");
+function validateWaiverMetadata(record, expectedSha, expectedOwner, expectedScope) {
 	if (!SHA_PATTERN.test(record.candidateSha) || record.candidateSha !== expectedSha) {
 		invalid("candidate SHA does not match");
 	}
@@ -89,6 +78,21 @@ function validateWaiver(record, expectedSha, expectedOwner, expectedScope, now =
 	) {
 		invalid("reason must be specific and bounded");
 	}
+}
+
+function validateWaiver(record, expectedSha, expectedOwner, expectedScope, now = Date.now()) {
+	if (typeof record !== "object" || record === null || Array.isArray(record)) {
+		invalid("record must be an object");
+	}
+	const keys = Object.keys(record).sort();
+	if (
+		keys.length !== REQUIRED_KEYS.length ||
+		keys.some((key, index) => key !== REQUIRED_KEYS[index])
+	) {
+		invalid("record fields do not match schema");
+	}
+	if (record.schemaVersion !== SCHEMA_VERSION) invalid("unknown schema version");
+	validateWaiverMetadata(record, expectedSha, expectedOwner, expectedScope);
 	validateEvidence(record.evidence);
 	const createdAt = parseTimestamp(record.createdAt, "createdAt");
 	const expiresAt = parseTimestamp(record.expiresAt, "expiresAt");

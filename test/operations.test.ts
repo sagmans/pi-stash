@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 
-import { safeNotify } from "../src/operations.ts";
+import { safeNotify } from "../src/stash-cleanup.ts";
 
 test("safeNotify strips terminal controls at the operation boundary", () => {
 	const notifications: string[] = [];

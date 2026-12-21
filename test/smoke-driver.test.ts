@@ -76,11 +76,19 @@ function createPi(
 	return { events, handlers };
 }
 
-test("smoke driver seeds a synthetic draft for native shortcut dispatch", async () => {
-	await withSmokeEnvironment("stash", async () => {
-		const { handlers } = createPi();
-		let editor = "";
-		const notifications: string[] = [];
+async function runSmokeSession(
+	mode: "stash" | "pop",
+	options: {
+		commandPath?: string;
+		commandNames?: readonly string[];
+		initialEditor?: string;
+		beforeWait?: (setEditor: (text: string) => void) => void;
+	} = {},
+): Promise<{ editor: string; notifications: string[] }> {
+	let editor = options.initialEditor ?? "";
+	const notifications: string[] = [];
+	await withSmokeEnvironment(mode, async () => {
+		const { handlers } = createPi(options.commandPath, options.commandNames);
 		await handlers.get("session_start")?.(
 			{},
 			{
@@ -95,84 +103,42 @@ test("smoke driver seeds a synthetic draft for native shortcut dispatch", async 
 				},
 			},
 		);
-
-		assert.equal(editor, `Synthetic smoke draft\n${CANARY}\n${IMAGE_PATH}`);
-		assert.deepEqual(notifications, [STASH_READY_MARKER]);
-		editor = "";
+		options.beforeWait?.((text) => {
+			editor = text;
+		});
 		await new Promise((resolve) => setTimeout(resolve, 50));
-		assert.deepEqual(notifications, [STASH_READY_MARKER, "PI_STASH_SMOKE_STASHED"]);
 	});
+	return { editor, notifications };
+}
+
+test("smoke driver seeds a synthetic draft for native shortcut dispatch", async () => {
+	const result = await runSmokeSession("stash", {
+		beforeWait: (setEditor) => setEditor(""),
+	});
+
+	assert.deepEqual(result.notifications, [STASH_READY_MARKER, "PI_STASH_SMOKE_STASHED"]);
 });
 
 test("smoke driver clears the popped editor before packaged image cleanup", async () => {
-	await withSmokeEnvironment("pop", async () => {
-		const { handlers } = createPi();
-		let editor = "";
-		const notifications: string[] = [];
-		await handlers.get("session_start")?.(
-			{},
-			{
-				mode: "tui",
-				hasUI: true,
-				ui: {
-					getEditorText: () => editor,
-					setEditorText: (text: string) => {
-						editor = text;
-					},
-					notify: (message: string) => notifications.push(message),
-				},
-			},
-		);
-
-		editor = `Synthetic smoke draft\n${CANARY}\n${IMAGE_PATH}`;
-		await new Promise((resolve) => setTimeout(resolve, 50));
-
-		assert.equal(editor, "");
-		assert.ok(notifications.includes(CLEANUP_READY_MARKER));
+	const result = await runSmokeSession("pop", {
+		beforeWait: (setEditor) => setEditor(`Synthetic smoke draft\n${CANARY}\n${IMAGE_PATH}`),
 	});
+
+	assert.equal(result.editor, "");
+	assert.ok(result.notifications.includes(CLEANUP_READY_MARKER));
 });
 
 test("smoke driver fails closed when commands do not come from the packaged entry point", async () => {
-	await withSmokeEnvironment("pop", async () => {
-		const { handlers } = createPi("/tmp/checkout/index.ts");
-		const notifications: string[] = [];
-		await handlers.get("session_start")?.(
-			{},
-			{
-				mode: "tui",
-				hasUI: true,
-				ui: {
-					getEditorText: () => "",
-					setEditorText: () => {},
-					notify: (message: string) => notifications.push(message),
-				},
-			},
-		);
+	const result = await runSmokeSession("pop", { commandPath: "/tmp/checkout/index.ts" });
 
-		assert.deepEqual(notifications, ["PI_STASH_SMOKE_FAILED"]);
-	});
+	assert.deepEqual(result.notifications, ["PI_STASH_SMOKE_FAILED"]);
 });
 
 test("smoke driver rejects retired packaged commands outside the exact surface", async () => {
-	await withSmokeEnvironment("pop", async () => {
-		const { handlers } = createPi(EXPECTED_EXTENSION, [
-			...EXPECTED_COMMAND_NAMES,
-			RETIRED_COMMAND_NAME,
-		]);
-		const notifications: string[] = [];
-		await handlers.get("session_start")?.(
-			{},
-			{
-				mode: "tui",
-				hasUI: true,
-				ui: {
-					getEditorText: () => "",
-					setEditorText: () => {},
-					notify: (message: string) => notifications.push(message),
-				},
-			},
-		);
-
-		assert.deepEqual(notifications, ["PI_STASH_SMOKE_FAILED"]);
+	const result = await runSmokeSession("pop", {
+		commandPath: EXPECTED_EXTENSION,
+		commandNames: [...EXPECTED_COMMAND_NAMES, RETIRED_COMMAND_NAME],
 	});
+
+	assert.deepEqual(result.notifications, ["PI_STASH_SMOKE_FAILED"]);
 });

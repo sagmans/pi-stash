@@ -1,48 +1,31 @@
 // Pi extension session installation for worktree-scoped draft stashes.
 
 import { loadStashConfig, SHIPPED_STASH_CONFIG, type StashConfig } from "./config.ts";
-import { type ExtensionAPI, formatKeyText, type PiUi } from "./host.ts";
+import { type ExtensionAPI, formatKeyText, type PiSessionContext, type PiUi } from "./host.ts";
 import { reconcileMutationIntents } from "./intents.ts";
 import { findLegacyMigrationConflicts, legacyStashBaseDir, migrateLegacyStash } from "./migrate.ts";
 import { AbortableOperationQueue } from "./operation-queue.ts";
+import { doApply, doClear, doDrop, doPop, doStash, openOverlay } from "./operations.ts";
+import { defaultStashBaseDir, resolveStashPaths, type StashPaths } from "./paths.ts";
 import {
+	type AssetCleanupReport,
+	type AssetDirRemover,
 	clearStashWidget,
-	doApply,
 	doAssetCleanup,
-	doClear,
-	doDrop,
 	doMigrateAll,
-	doPop,
-	doStash,
 	drainAssetCleanup,
-	openOverlay,
 	refreshWidget,
+	type StashTarget,
 	safeNotify,
 	setWidgetOpenHint,
 	showUnavailable,
-} from "./operations.ts";
-import { defaultStashBaseDir, resolveStashPaths, type StashPaths } from "./paths.ts";
+} from "./stash-cleanup.ts";
 import { loadStashStore, type StashStore, UnsupportedStashSchemaError } from "./store.ts";
 
-export type {
-	AssetCleanupReport,
-	AssetDirRemover,
-	StashOverlayTui,
-	StashTarget,
-	StashUi,
-} from "./operations.ts";
-export {
-	doApply,
-	doAssetCleanup,
-	doClear,
-	doDrop,
-	doMigrateAll,
-	doPop,
-	doStash,
-	drainAssetCleanup,
-	openOverlay,
-	refreshWidget,
-} from "./operations.ts";
+export type { PiUi as StashUi, StashOverlayTui } from "./host.ts";
+export { doApply, doDrop, doPop, doStash, openOverlay } from "./operations.ts";
+export { doAssetCleanup, doMigrateAll, drainAssetCleanup, refreshWidget } from "./stash-cleanup.ts";
+export type { AssetCleanupReport, AssetDirRemover, StashTarget };
 
 const POP_RECOVERED_MESSAGE = "Recovered a pop interrupted before editor acknowledgement";
 const STASH_USAGE_MESSAGE = "Usage: /stash <draft>";
@@ -259,6 +242,52 @@ export type PiStashInstallOptions = {
 	isTerminal?: boolean;
 };
 
+async function reportMigrationConflicts(
+	ctx: PiSessionContext,
+	baseDir: string,
+	legacyBaseDir: string,
+): Promise<void> {
+	// Advisory sweep hint: other scopes may hold legacy stashes that
+	// collide with current data and will need the user's decision.
+	try {
+		const conflicts = await findLegacyMigrationConflicts(baseDir, legacyBaseDir, ctx.cwd);
+		if (conflicts.length > 0) {
+			safeNotify(
+				ctx.ui,
+				LEGACY_CONFLICT_HINT_MESSAGE.replace("{count}", String(conflicts.length))
+					.replace("{plural}", conflicts.length === 1 ? "" : "s")
+					.replace("{object}", conflicts.length === 1 ? "it" : "them"),
+				"warning",
+			);
+		}
+	} catch {
+		// The hint is advisory; a scan failure must not block startup.
+	}
+}
+
+async function openStartupStore(
+	ctx: PiSessionContext,
+	paths: StashPaths,
+	baseDir: string,
+	legacyBaseDir: string,
+): Promise<StashStore> {
+	// Newer data must block every migration and recovery mutation.
+	let store = await loadStashStore(paths);
+	await reportMigrationConflicts(ctx, baseDir, legacyBaseDir);
+	const didMigrate = await migrateLegacyStash(ctx.cwd, baseDir, legacyBaseDir);
+	if (didMigrate) {
+		safeNotify(
+			ctx.ui,
+			"Migrated legacy pi-stash data to the configured Pi agent directory",
+			"info",
+		);
+		store = await loadStashStore(paths);
+	}
+	const didRecoverPop = await reconcileMutationIntents(paths, store);
+	if (didRecoverPop) safeNotify(ctx.ui, POP_RECOVERED_MESSAGE, "warning");
+	return store;
+}
+
 export function installPiStash(pi: ExtensionAPI, options: PiStashInstallOptions = {}): void {
 	const config = options.config ?? SHIPPED_STASH_CONFIG;
 	const baseDir = defaultStashBaseDir();
@@ -291,35 +320,7 @@ export function installPiStash(pi: ExtensionAPI, options: PiStashInstallOptions 
 		const paths = resolveStashPaths(ctx.cwd, baseDir);
 		let store: StashStore;
 		try {
-			// Newer data must block every migration and recovery mutation.
-			store = await loadStashStore(paths);
-			// Advisory sweep hint: other scopes may hold legacy stashes that
-			// collide with current data and will need the user's decision.
-			try {
-				const conflicts = await findLegacyMigrationConflicts(baseDir, legacyBaseDir, ctx.cwd);
-				if (conflicts.length > 0) {
-					safeNotify(
-						ctx.ui,
-						LEGACY_CONFLICT_HINT_MESSAGE.replace("{count}", String(conflicts.length))
-							.replace("{plural}", conflicts.length === 1 ? "" : "s")
-							.replace("{object}", conflicts.length === 1 ? "it" : "them"),
-						"warning",
-					);
-				}
-			} catch {
-				// The hint is advisory; a scan failure must not block startup.
-			}
-			const didMigrate = await migrateLegacyStash(ctx.cwd, baseDir, legacyBaseDir);
-			if (didMigrate) {
-				safeNotify(
-					ctx.ui,
-					"Migrated legacy pi-stash data to the configured Pi agent directory",
-					"info",
-				);
-				store = await loadStashStore(paths);
-			}
-			const didRecoverPop = await reconcileMutationIntents(paths, store);
-			if (didRecoverPop) safeNotify(ctx.ui, POP_RECOVERED_MESSAGE, "warning");
+			store = await openStartupStore(ctx, paths, baseDir, legacyBaseDir);
 		} catch (error) {
 			const detail = error instanceof Error ? error.message : "unknown startup failure";
 			const reason = detail.startsWith("pi-stash unavailable:")

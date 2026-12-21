@@ -98,10 +98,12 @@ export type StashOverlayTui = {
 	requestRender(): void;
 };
 
-export type StashWidgetFactory = (
-	tui: unknown,
-	theme: Pick<Theme, "fg">,
-) => { render(width: number): string[]; invalidate(): void };
+export interface StashWidgetRenderable {
+	render(width: number): string[];
+	invalidate(): void;
+}
+
+export type StashWidgetFactory = (tui: unknown, theme: Pick<Theme, "fg">) => StashWidgetRenderable;
 
 export type PiUi = {
 	notify(message: string, type?: "info" | "warning" | "error"): void;
