@@ -34,5 +34,10 @@
 		"formatter": {
 			"enabled": false
 		}
+	},
+	"yaml": {
+		"formatter": {
+			"enabled": false
+		}
 	}
 }
