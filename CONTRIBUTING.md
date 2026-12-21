@@ -6,7 +6,8 @@ Unsolicited pull requests will be closed.
 
 ## Report a bug
 
-Use the repository's [bug report form](https://github.com/sagmans/pi-stash/issues/new?template=bug_report.yml)
+Use the repository's
+[bug report form](https://github.com/sagmans/pi-stash/issues/new?template=bug_report.yml)
 and include:
 
 - affected pi-stash version or commit,
@@ -31,9 +32,22 @@ implementation, review, release, or support services for forks.
 
 ## Git hooks
 
-Checks run in tracked local Git hooks instead of push/PR CI. Run `scripts/setup-hooks` once after cloning; it points this clone's `core.hooksPath` at `.githooks`. Each hook runs the generic checks first (sign-off and commit message format, a gitleaks secret scan, and signed, signed-off commits on push), then this repository's checks in `.githooks/<hook>.d/` in name order. Install [gitleaks](https://github.com/gitleaks/gitleaks) first. Every check must pass before you push; never use `--no-verify`. Pre-push checks test exactly each pushed commit: in place only when it is the clean, unmodified checkout, otherwise in a temporary worktree of that commit.
+Checks run in tracked local Git hooks instead of push/PR CI. Run
+`scripts/setup-hooks` once after cloning; it points this clone's
+`core.hooksPath` at `.githooks`. Each hook runs the generic checks first
+(sign-off and commit message format, a gitleaks secret scan, and signed,
+signed-off commits on push), then this repository's checks in
+`.githooks/<hook>.d/` in name order. Install
+[gitleaks](https://github.com/gitleaks/gitleaks) first. Every check must pass
+before you push; never use `--no-verify`. Pre-push checks test exactly each
+pushed commit: in place only when it is the clean, unmodified checkout,
+otherwise in a temporary worktree of that commit.
 
 This repository's checks:
 
-- `pre-commit`: staged whitespace and conflict-marker check. Then Biome on the staged files.
-- `pre-push`: `npm run verify:ci` (audit, Biome, typecheck, tests), then the Pi 0.87.0, 1.1.0 and 1.3.0 compatibility checks, each installed with `npm ci --ignore-scripts` from its committed `compat/pi-<version>` lockfile (resolved with min-release-age=3).
+- `pre-commit`: staged whitespace and conflict-marker check. Then Biome on the
+  staged files.
+- `pre-push`: `npm run verify:ci` (audit, Biome, typecheck, tests), then the Pi
+  0.87.0, 1.1.0 and 1.3.0 compatibility checks, each installed with
+  `npm ci --ignore-scripts` from its committed `compat/pi-<version>` lockfile
+  (resolved with min-release-age=3).

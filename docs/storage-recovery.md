@@ -100,9 +100,10 @@ pi-stash intentionally provides no destructive automatic import.
 
 The draft action may already be committed while copied-image removal failed.
 Keep the pending metadata and asset directory intact. Close other Pi sessions
-for the scope, then run `/stash-cleanup-images` or restart Pi to retry pending cleanup.
-If failure persists, back up the whole scope and inspect ownership, permissions,
-free space, and path types without replacing links or weakening permissions.
+for the scope, then run `/stash-cleanup-images` or restart Pi to retry pending
+cleanup. If failure persists, back up the whole scope and inspect ownership,
+permissions, free space, and path types without replacing links or weakening
+permissions.
 
 ### Interrupted mutation or stale lock
 

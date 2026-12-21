@@ -7,7 +7,8 @@ launches without reading or mutating the user's configured Pi agent directory.
 ## Preconditions
 
 - Run inside a Herdr-managed pane with `HERDR_ENV=1`.
-- Install `herdr`, `pi`, Node.js, `tar`, and locked project dependencies. npm is required only when packing current checkout.
+- Install `herdr`, `pi`, Node.js, `tar`, and locked project dependencies. npm is
+  required only when packing current checkout.
 - The command surface is tested with Herdr `0.9.1`; the script reports the
   installed version and checks required commands before creating anything.
 
@@ -33,9 +34,9 @@ not a package-user dependency. To reproduce a release run, download its
 
 The script:
 
-1. Creates disposable `HOME` and `PI_CODING_AGENT_DIR` trees plus synthetic text,
-   a reversible legacy stash, and a minimal clipboard-image fixture under the
-   operating-system temp root.
+1. Creates disposable `HOME` and `PI_CODING_AGENT_DIR` trees plus synthetic
+   text, a reversible legacy stash, and a minimal clipboard-image fixture under
+   the operating-system temp root.
 2. Extracts the supplied package, or packs the checkout, and loads only its
    public extension entry point alongside a maintainer smoke driver.
 3. Opens a non-focused pane and launches Pi with one-run project trust, update

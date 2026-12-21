@@ -18,17 +18,18 @@ changes; patch bumps are fixes only. The git tag (`vX.Y.Z`) and
    the tag before publication.
 3. `npm run verify:ci` green locally for the maintainer without warnings or
    warning-suppression flags.
-4. Packaged two-launch smoke in a Herdr-managed pane against the exact candidate:
+4. Packaged two-launch smoke in a Herdr-managed pane against the exact
+   candidate:
 
    ```bash
    npm run smoke:herdr
    ```
 
-   The smoke packs the checkout, loads only that public package entry point,
-   stashes synthetic multiline text and image data in disposable Pi state,
-   exits, starts a fresh Pi process, restores through `/stash-pop`, and proves
-   removal and cleanup. For a separately built candidate, pass its single
-   `.tgz` after `--`; see [`docs/maintainer-smoke.md`](docs/maintainer-smoke.md).
+The smoke packs the checkout, loads only that public package entry point,
+stashes synthetic multiline text and image data in disposable Pi state, exits,
+starts a fresh Pi process, restores through `/stash-pop`, and proves removal and
+cleanup. For a separately built candidate, pass its single `.tgz` after `--`;
+see [`docs/maintainer-smoke.md`](docs/maintainer-smoke.md).
 5. README accuracy pass: every documented command/path still behaves as written.
 6. Package-content pass: `npm pack --dry-run` contains only the runtime files
    and package-relative documentation declared by `package.json`, plus npm's
@@ -88,15 +89,15 @@ git tag -s -a vX.Y.Z -m "vX.Y.Z" <merged-sha>
 git push origin vX.Y.Z
 ```
 
-Tag creation for `v*` is restricted to repository admins by a ruleset. The
-tag push triggers `release` workflow. Its `package` job creates one npm artifact;
-Ubuntu on Node 24 then runs source verification and checks the installed artifact
-entry. The `publish`
-job depends on package and verification, so a failed, cancelled, skipped, or
-timed-out job blocks publication. It downloads and publishes the same
-digest-validated artifact; it never rebuilds from checkout. Inspect verification
-and package jobs when publication is blocked, then rerun a failed workflow only
-after correcting the candidate or a transient infrastructure failure.
+Tag creation for `v*` is restricted to repository admins by a ruleset. The tag
+push triggers `release` workflow. Its `package` job creates one npm artifact;
+Ubuntu on Node 24 then runs source verification and checks the installed
+artifact entry. The `publish` job depends on package and verification, so a
+failed, cancelled, skipped, or timed-out job blocks publication. It downloads
+and publishes the same digest-validated artifact; it never rebuilds from
+checkout. Inspect verification and package jobs when publication is blocked,
+then rerun a failed workflow only after correcting the candidate or a transient
+infrastructure failure.
 
 After prerequisite jobs succeed, the publish job runs automatically on the
 `npm-release` environment and uses OIDC trusted publishing (no npm token is

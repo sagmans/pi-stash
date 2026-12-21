@@ -1,6 +1,7 @@
 # pi-stash
 
-Persistent editor draft stashes for [pi](https://github.com/earendil-works/pi-coding-agent).
+Persistent editor draft stashes for
+[pi](https://github.com/earendil-works/pi-coding-agent).
 
 `pi-stash` saves unsent editor text per exact working directory under the
 configured Pi agent directory's `pi-stash/` subtree, then applies or pops it
@@ -13,7 +14,8 @@ copied into private stash storage so later editor references survive OS cleanup.
 - List, filter, preview, pop, drop, or clear newest-first entries.
 - Isolate storage by exact working directory, including linked worktrees.
 - Persist recognized temporary clipboard images; ignore other absolute paths.
-- Protect data with private permissions, atomic writes, locking, crash recovery, and corruption quarantine.
+- Protect data with private permissions, atomic writes, locking, crash recovery,
+  and corruption quarantine.
 - Provide native configurable shortcuts without requiring another extension.
 
 ## Install
@@ -27,9 +29,9 @@ pi install npm:@sagmans/pi-stash
 ```
 
 Install from npm so Pi offers updates only after a published release. Supported
-runtime: macOS or Linux, Node.js `>=22.19.0`, Pi `0.87.0`, `1.1.0`, `1.3.0` or `1.4.0`, interactive TUI mode.
-Native Windows is unsupported because storage relies on POSIX ownership and
-permission guarantees.
+runtime: macOS or Linux, Node.js `>=22.19.0`, Pi `0.87.0`, `1.1.0`, `1.3.0` or
+`1.4.0`, interactive TUI mode. Native Windows is unsupported because storage
+relies on POSIX ownership and permission guarantees.
 
 Oh My Pi hosts the same package through its pi-compatible extension loader:
 
@@ -60,11 +62,11 @@ divergent behavior through the bug channel.
 editor. Bare `/stash` shows usage. Shortcut stash persists current editor and
 clears it only after successful persistence.
 
-Index `0` is newest. Selectors accept a displayed index or exact entry ID.
-Apply and pop require an empty editor; omitted selectors use the newest entry.
-Apply keeps the entry, while pop removes it. The list overlay pops on confirmation
-and can also drop entries from preview. Drop and confirmed clear queue owned
-images for deletion.
+Index `0` is newest. Selectors accept a displayed index or exact entry ID. Apply
+and pop require an empty editor; omitted selectors use the newest entry. Apply
+keeps the entry, while pop removes it. The list overlay pops on confirmation and
+can also drop entries from preview. Drop and confirmed clear queue owned images
+for deletion.
 
 A popped draft can still reference images copied into private stash storage, so
 pi-stash retains those images after removing the entry. `/stash-cleanup-images`
@@ -97,16 +99,21 @@ Override either native shortcut in
 }
 ```
 
-A missing override file falls back to the `config.json` shipped with the package; omitted keys fall back to that file's values. Unknown fields, malformed JSON, unsafe files,
-invalid shortcuts, and duplicate physical shortcuts fail extension loading.
-Run `/reload` after changing config.
+A missing override file falls back to the `config.json` shipped with the
+package; omitted keys fall back to that file's values. Unknown fields, malformed
+JSON, unsafe files, invalid shortcuts, and duplicate physical shortcuts fail
+extension loading. Run `/reload` after changing config.
 
 ## Limits
 
-- Draft count and text size have no application limit; private storage capacity is the bound.
-- Widget: 5 entry rows. Overlay list: 10 entry rows. Wrapped preview: 10 terminal rows.
-- Persisted images: 10 distinct images per draft, 20 MiB each, 50 MiB total distinct bytes.
-- Worktree storage key: at most 200 UTF-8 bytes before file or directory suffixes.
+- Draft count and text size have no application limit; private storage capacity
+  is the bound.
+- Widget: 5 entry rows. Overlay list: 10 entry rows. Wrapped preview: 10
+  terminal rows.
+- Persisted images: 10 distinct images per draft, 20 MiB each, 50 MiB total
+  distinct bytes.
+- Worktree storage key: at most 200 UTF-8 bytes before file or directory
+  suffixes.
 
 ## Storage, privacy, and recovery
 
@@ -121,9 +128,11 @@ redaction.
 ## Documentation
 
 - [Storage and recovery](docs/storage-recovery.md)
-- [Maintainer development](docs/maintainer-development.md) and [smoke test](docs/maintainer-smoke.md)
+- [Maintainer development](docs/maintainer-development.md) and
+  [smoke test](docs/maintainer-smoke.md)
 - [Architecture decisions](docs/adr/) and [domain language](CONTEXT.md)
-- [Participation](CONTRIBUTING.md), [security](SECURITY.md), [releases](RELEASE.md), and [changelog](CHANGELOG.md)
+- [Participation](CONTRIBUTING.md), [security](SECURITY.md),
+  [releases](RELEASE.md), and [changelog](CHANGELOG.md)
 
 ## License
 

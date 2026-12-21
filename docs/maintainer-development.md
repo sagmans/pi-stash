@@ -1,7 +1,8 @@
 # Maintainer development
 
-The `pre-push` hook also runs typecheck and tests against Pi 0.87.0, Pi 1.1.0 and Pi 1.3.0 in a throwaway copy.
-The locked baseline remains unchanged so older supported hosts retain coverage.
+The `pre-push` hook also runs typecheck and tests against Pi 0.87.0, Pi 1.1.0
+and Pi 1.3.0 in a throwaway copy. The locked baseline remains unchanged so older
+supported hosts retain coverage.
 
 Owner-authorized maintenance. Public bug reports are welcome; external pull
 requests and feature requests are not accepted — see the
@@ -33,8 +34,8 @@ and check that artifact's entry point on the same hosted platform. Publication
 waits for package and verification success. Failed, cancelled, skipped, or
 timed-out jobs block publication; inspect both jobs before rerunning a workflow.
 Herdr smoke remains outside hosted CI; download its `npm-package` artifact and
-pass `.tgz` to smoke on a Herdr maintainer host for packaged behavioral evidence.
-See [maintainer smoke test](maintainer-smoke.md).
+pass `.tgz` to smoke on a Herdr maintainer host for packaged behavioral
+evidence. See [maintainer smoke test](maintainer-smoke.md).
 
 Do not hide audit output or weaken its severity threshold. Keep the development
 graph limited to extension runtime imports; any upstream finding requires a
@@ -45,9 +46,10 @@ Two Biome rules are disabled in `biome.json` to keep the development template
 aligned with pi-history. pi-stash does not currently rely on either exception;
 remove an override only through a coordinated template update.
 
-Git hooks live in `.githooks/`: pre-commit runs Biome on the staged files, pre-push runs
-`npm run verify:ci` and the Pi compatibility check on each pushed commit. Each hook runs the generic checks first.
-Hooks are dev-only: there is deliberately no `prepare` script, because pi runs
-`npm install` inside its package clones and hooks must never install on user
-machines. Maintainers run `scripts/setup-hooks` once per clone,
-which sets the clone's `core.hooksPath` to `.githooks`.
+Git hooks live in `.githooks/`: pre-commit runs Biome on the staged files,
+pre-push runs `npm run verify:ci` and the Pi compatibility check on each pushed
+commit. Each hook runs the generic checks first. Hooks are dev-only: there is
+deliberately no `prepare` script, because pi runs `npm install` inside its
+package clones and hooks must never install on user machines. Maintainers run
+`scripts/setup-hooks` once per clone, which sets the clone's `core.hooksPath` to
+`.githooks`.
