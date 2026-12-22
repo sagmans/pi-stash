@@ -2,18 +2,16 @@
 
 import path from "node:path";
 
-import type { ExtensionAPI } from "../../src/host.ts";
+import type { ExtensionAPI, PiUi } from "../../src/host.ts";
 
 const STASH_READY_MARKER = "PI_STASH_SMOKE_STASH_READY";
 const STASHED_MARKER = "PI_STASH_SMOKE_STASHED";
 const POP_READY_MARKER = "PI_STASH_SMOKE_POP_READY";
 const CLEANUP_READY_MARKER = "PI_STASH_SMOKE_CLEANUP_READY";
 const FAILED_MARKER = "PI_STASH_SMOKE_FAILED";
+const SMOKE_WIDGET_KEY = "pi-stash-smoke";
 const POLL_INTERVAL_MS = 25;
 const STASH_TIMEOUT_MS = 15_000;
-// Pi notifications are transient: repeat markers so the Herdr-side watcher
-// cannot miss them between its own poll cycles.
-const MARKER_REPEAT_MS = 250;
 const REQUIRED_COMMANDS = [
 	"stash",
 	"stash-pop",
@@ -60,55 +58,47 @@ function hasPackagedCommands(pi: ExtensionAPI, extensionPath: string): boolean {
 
 export default function installSmokeDriver(pi: ExtensionAPI): void {
 	let pollTimer: ReturnType<typeof setTimeout> | undefined;
-	let markerTimer: ReturnType<typeof setTimeout> | undefined;
 	let pollDeadline = 0;
+	let activeUi: Pick<PiUi, "notify" | "setWidget"> | undefined;
 
 	const stopPolling = () => {
 		if (pollTimer) clearTimeout(pollTimer);
 		pollTimer = undefined;
 	};
-	const stopMarker = () => {
-		if (markerTimer) clearTimeout(markerTimer);
-		markerTimer = undefined;
-	};
+	// Pin readiness markers in a widget instead of repeating notifications:
+	// Pi 1.6+ keeps one live notification slot, so repeated markers overwrite
+	// /stash-migrate and /stash-cleanup-images results before Herdr reads them.
 	const emitMarker = (
-		notify: (text: string, level: "info" | "error") => void,
+		ui: Pick<PiUi, "notify" | "setWidget">,
 		marker: string,
 		level: "info" | "error",
 	) => {
-		stopMarker();
-		const deadline = Date.now() + STASH_TIMEOUT_MS;
-		const tick = () => {
-			notify(marker, level);
-			if (Date.now() >= deadline) {
-				markerTimer = undefined;
-				return;
-			}
-			markerTimer = setTimeout(tick, MARKER_REPEAT_MS);
-		};
-		tick();
+		ui.setWidget(SMOKE_WIDGET_KEY, [marker]);
+		ui.notify(marker, level);
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
+		stopPolling();
 		if (!ctx.hasUI || (ctx.mode !== undefined ? ctx.mode !== "tui" : !process.stdout.isTTY)) return;
+		activeUi = ctx.ui;
 		const config = smokeConfig();
 		if (!config || !hasPackagedCommands(pi, config.extensionPath)) {
-			emitMarker((text, level) => ctx.ui.notify(text, level), FAILED_MARKER, "error");
+			emitMarker(ctx.ui, FAILED_MARKER, "error");
 			return;
 		}
 		if (config.phase === "pop") {
-			emitMarker((text, level) => ctx.ui.notify(text, level), POP_READY_MARKER, "info");
+			emitMarker(ctx.ui, POP_READY_MARKER, "info");
 			pollDeadline = Date.now() + STASH_TIMEOUT_MS;
 			const poll = () => {
 				if (ctx.ui.getEditorText().includes(config.canary)) {
 					pollTimer = undefined;
 					ctx.ui.setEditorText("");
-					emitMarker((text, level) => ctx.ui.notify(text, level), CLEANUP_READY_MARKER, "info");
+					emitMarker(ctx.ui, CLEANUP_READY_MARKER, "info");
 					return;
 				}
 				if (Date.now() >= pollDeadline) {
 					pollTimer = undefined;
-					emitMarker((text, level) => ctx.ui.notify(text, level), FAILED_MARKER, "error");
+					emitMarker(ctx.ui, FAILED_MARKER, "error");
 					return;
 				}
 				pollTimer = setTimeout(poll, POLL_INTERVAL_MS);
@@ -117,17 +107,17 @@ export default function installSmokeDriver(pi: ExtensionAPI): void {
 			return;
 		}
 		ctx.ui.setEditorText(["Synthetic smoke draft", config.canary, config.imagePath].join("\n"));
-		emitMarker((text, level) => ctx.ui.notify(text, level), STASH_READY_MARKER, "info");
+		emitMarker(ctx.ui, STASH_READY_MARKER, "info");
 		pollDeadline = Date.now() + STASH_TIMEOUT_MS;
 		const poll = () => {
 			if (ctx.ui.getEditorText().length === 0) {
 				pollTimer = undefined;
-				emitMarker((text, level) => ctx.ui.notify(text, level), STASHED_MARKER, "info");
+				emitMarker(ctx.ui, STASHED_MARKER, "info");
 				return;
 			}
 			if (Date.now() >= pollDeadline) {
 				pollTimer = undefined;
-				emitMarker((text, level) => ctx.ui.notify(text, level), FAILED_MARKER, "error");
+				emitMarker(ctx.ui, FAILED_MARKER, "error");
 				return;
 			}
 			pollTimer = setTimeout(poll, POLL_INTERVAL_MS);
@@ -137,6 +127,7 @@ export default function installSmokeDriver(pi: ExtensionAPI): void {
 
 	pi.on("session_shutdown", async () => {
 		stopPolling();
-		stopMarker();
+		activeUi?.setWidget(SMOKE_WIDGET_KEY, undefined);
+		activeUi = undefined;
 	});
 }

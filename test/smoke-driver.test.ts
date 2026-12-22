@@ -84,11 +84,21 @@ async function runSmokeSession(
 		initialEditor?: string;
 		beforeWait?: (setEditor: (text: string) => void) => void;
 	} = {},
-): Promise<{ editor: string; notifications: string[] }> {
+): Promise<{
+	editor: string;
+	notifications: string[];
+	widgets: Array<[string, string[] | undefined]>;
+	shutdown: () => Promise<void>;
+}> {
 	let editor = options.initialEditor ?? "";
 	const notifications: string[] = [];
+	const widgets: Array<[string, string[] | undefined]> = [];
+	let shutdown: () => Promise<void> = async () => {};
 	await withSmokeEnvironment(mode, async () => {
 		const { handlers } = createPi(options.commandPath, options.commandNames);
+		shutdown = async () => {
+			await handlers.get("session_shutdown")?.({}, {});
+		};
 		await handlers.get("session_start")?.(
 			{},
 			{
@@ -100,6 +110,9 @@ async function runSmokeSession(
 						editor = text;
 					},
 					notify: (message: string) => notifications.push(message),
+					setWidget: (key: string, content: string[] | undefined) => {
+						widgets.push([key, content]);
+					},
 				},
 			},
 		);
@@ -108,7 +121,7 @@ async function runSmokeSession(
 		});
 		await new Promise((resolve) => setTimeout(resolve, 50));
 	});
-	return { editor, notifications };
+	return { editor, notifications, widgets, shutdown };
 }
 
 test("smoke driver seeds a synthetic draft for native shortcut dispatch", async () => {
@@ -117,6 +130,12 @@ test("smoke driver seeds a synthetic draft for native shortcut dispatch", async 
 	});
 
 	assert.deepEqual(result.notifications, [STASH_READY_MARKER, "PI_STASH_SMOKE_STASHED"]);
+	assert.deepEqual(result.widgets, [
+		["pi-stash-smoke", [STASH_READY_MARKER]],
+		["pi-stash-smoke", ["PI_STASH_SMOKE_STASHED"]],
+	]);
+	await result.shutdown();
+	assert.deepEqual(result.widgets.at(-1), ["pi-stash-smoke", undefined]);
 });
 
 test("smoke driver clears the popped editor before packaged image cleanup", async () => {
@@ -126,6 +145,9 @@ test("smoke driver clears the popped editor before packaged image cleanup", asyn
 
 	assert.equal(result.editor, "");
 	assert.ok(result.notifications.includes(CLEANUP_READY_MARKER));
+	assert.deepEqual(result.widgets.at(-1), ["pi-stash-smoke", [CLEANUP_READY_MARKER]]);
+	await result.shutdown();
+	assert.deepEqual(result.widgets.at(-1), ["pi-stash-smoke", undefined]);
 });
 
 test("smoke driver fails closed when commands do not come from the packaged entry point", async () => {

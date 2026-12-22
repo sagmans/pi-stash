@@ -6,6 +6,8 @@ All notable changes to this project are documented here. This format follows
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-22
+
 ### Compatibility
 
 - Verify Pi 1.3.0: the pre-push compatibility check now also runs against Pi
@@ -15,13 +17,6 @@ All notable changes to this project are documented here. This format follows
 
 ### Changed
 
-- CI only: Dependabot may again propose Pi host updates inside the tested
-  line. Its npm ignore rule and comments still assumed the root lockfile
-  holds the Pi 0.87.0 baseline; the Pi TUI dev dependency moved to the
-  `^1.4.0` range in October, and the pre-push compatibility matrix tests
-  the older hosts (0.87.0, 1.1.0, 1.3.0) from their own committed lockfiles
-  in `compat/`, so a root update retires no baseline. The rule now blocks
-  only Pi 2.0.0 and later; adopting a new major stays a deliberate decision.
 - Release publication is automatic: a signed `v*` tag push by an admin now
   publishes to npm through OIDC trusted publishing, with no separate environment
   approval. The admin-only tag ruleset makes the tag push the release approval.
@@ -34,6 +29,12 @@ All notable changes to this project are documented here. This format follows
   documentation layout is unchanged. The published package is unchanged.
 - Dependency updates are maintained by hand on `main`; the automated update PR
   configuration is retired. Security alerts stay enabled for manual triage.
+
+### Fixed
+
+- Maintainer smoke driver keeps readiness markers in a widget instead of
+  repeating notifications, so Pi 1.6+ keeps `/stash-migrate` and
+  `/stash-cleanup-images` notices visible during the packaged smoke run.
 
 ### Security
 
@@ -58,7 +59,7 @@ All notable changes to this project are documented here. This format follows
   8.12.2 in the Pi 1.1.0 and 1.3.0 compatibility lockfiles, which fixes
   GHSA-xjj6-f33q-929c, GHSA-4qv8-2p9j-2685, and GHSA-f72v-6w45-q472. The pinned
   Pi versions are unchanged. The root manifest carries the same override because
-  the compatibility check requires both manifests to match. The published
+  the compatibility check requires all manifests to match. The published
   package does not depend on Undici and is unchanged.
 - Release only: the tag release workflow now packages, verifies, and publishes
   on Node.js `24.24.0` instead of the floating `24` line, carrying the
@@ -252,7 +253,8 @@ failed.
 - Repeat smoke driver phase markers so the Herdr watcher cannot miss transient
   notifications between its own poll cycles.
 
-[Unreleased]: https://github.com/sagmans/pi-stash/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/sagmans/pi-stash/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/sagmans/pi-stash/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/sagmans/pi-stash/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/sagmans/pi-stash/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/sagmans/pi-stash/compare/v0.1.3...v0.1.4
