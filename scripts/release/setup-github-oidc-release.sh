@@ -48,8 +48,10 @@ printf '%s' "$environment_payload" |
 	gh api "repos/${REPO}/environments/${ENV_NAME}" -X PUT --input - >/dev/null
 
 # API policy creation is not idempotent, so compare the literal existing names first.
-if ! gh api "repos/${REPO}/environments/${ENV_NAME}/deployment-branch-policies" \
-	--jq '.branch_policies[].name' | grep -Fqx -- "$TAG_PATTERN"; then
+if ! grep -Fqx -- "$TAG_PATTERN" < <(
+	gh api "repos/${REPO}/environments/${ENV_NAME}/deployment-branch-policies" \
+		--jq '.branch_policies[].name'
+); then
 	gh api "repos/${REPO}/environments/${ENV_NAME}/deployment-branch-policies" \
 		-X POST -f "name=${TAG_PATTERN}" -f "type=tag" >/dev/null
 fi
